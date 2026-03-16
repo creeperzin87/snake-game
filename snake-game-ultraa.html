@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Snake Game Ultra</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+background:#0f172a;
+color:white;
+font-family:monospace;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+height:100vh;
+}
+
+canvas{
+border:2px solid #3b82f6;
+border-radius:8px;
+margin-top:10px;
+}
+
+.menu{
+margin:10px;
+}
+
+button,select,label{
+padding:6px;
+font-family:monospace;
+margin:4px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🐍 Snake Game</h1>
+
+<div class="menu">
+
+Velocidade:
+<select id="speed">
+<option value="200">Lenta</option>
+<option value="120" selected>Média</option>
+<option value="70">Rápida</option>
+<option value="40">Insana</option>
+</select>
+
+Maçãs:
+<select id="appleCount">
+<option>1</option>
+<option>2</option>
+<option>3</option>
+<option>4</option>
+<option>5</option>
+<option>6</option>
+</select>
+
+<label>
+<input type="checkbox" id="hack">
+Modo Hack
+</label>
+
+<br>
+
+<button onclick="startGame()">Iniciar</button>
+<button onclick="restart()">Reiniciar</button>
+
+<br>
+
+<button onclick="createMap()">Mapa</button>
+<button onclick="createMaze()">Labirinto</button>
+
+</div>
+
+<p>
+Score: <span id="score">0</span> |
+Fase: <span id="level">1</span>
+</p>
+
+<canvas id="c" width="600" height="400"></canvas>
+
+<script>
+
+const canvas=document.getElementById("c")
+const ctx=canvas.getContext("2d")
+
+const grid=20
+
+let snake
+let foods
+let blocks
+let powerups=[]
+let dir
+let score
+let level
+let gameLoop
+let hackMode
+let appleCount
+let speed
+
+let magnet=false
+let speedBoost=false
+
+function startGame(){
+
+clearInterval(gameLoop)
+
+snake=[{x:10,y:10}]
+dir={x:1,y:0}
+
+score=0
+level=1
+
+foods=[]
+blocks=[]
+powerups=[]
+
+hackMode=document.getElementById("hack").checked
+appleCount=parseInt(document.getElementById("appleCount").value)
+
+for(let i=0;i<appleCount;i++){
+foods.push(spawnFood())
+}
+
+speed=parseInt(document.getElementById("speed").value)
+
+gameLoop=setInterval(update,speed)
+
+updateUI()
+
+}
+
+function restart(){
+startGame()
+}
+
+function updateUI(){
+document.getElementById("score").innerText=score
+document.getElementById("level").innerText=level
+}
+
+function spawnFood(){
+return{
+x:Math.floor(Math.random()*(canvas.width/grid)),
+y:Math.floor(Math.random()*(canvas.height/grid))
+}
+}
+
+function spawnBlocks(){
+
+blocks=[]
+
+for(let i=0;i<level+2;i++){
+
+blocks.push({
+x:Math.floor(Math.random()*(canvas.width/grid)),
+y:Math.floor(Math.random()*(canvas.height/grid))
+})
+
+}
+
+}
+
+function spawnPowerup(){
+
+const types=["magnet","speed","teleport"]
+
+powerups.push({
+type:types[Math.floor(Math.random()*types.length)],
+x:Math.floor(Math.random()*(canvas.width/grid)),
+y:Math.floor(Math.random()*(canvas.height/grid))
+})
+
+}
+
+document.addEventListener("keydown",e=>{
+
+if(e.key==="ArrowUp"&&dir.y!==1)dir={x:0,y:-1}
+if(e.key==="ArrowDown"&&dir.y!==-1)dir={x:0,y:1}
+if(e.key==="ArrowLeft"&&dir.x!==1)dir={x:-1,y:0}
+if(e.key==="ArrowRight"&&dir.x!==-1)dir={x:1,y:0}
+
+})
+
+function update(){
+
+if(Math.random()<0.02){
+spawnPowerup()
+}
+
+let head={
+x:snake[0].x+dir.x,
+y:snake[0].y+dir.y
+}
+
+if(hackMode){
+
+if(head.x<0)head.x=canvas.width/grid-1
+if(head.x>=canvas.width/grid)head.x=0
+if(head.y<0)head.y=canvas.height/grid-1
+if(head.y>=canvas.height/grid)head.y=0
+
+}else{
+
+if(
+head.x<0||
+head.y<0||
+head.x>=canvas.width/grid||
+head.y>=canvas.height/grid
+){
+gameOver()
+return
+}
+
+}
+
+if(!hackMode){
+
+if(snake.some(s=>s.x===head.x&&s.y===head.y)){
+gameOver()
+return
+}
+
+if(blocks.some(b=>b.x===head.x&&b.y===head.y)){
+gameOver()
+return
+}
+
+}
+
+snake.unshift(head)
+
+let ate=false
+
+foods.forEach((food,i)=>{
+
+if(head.x===food.x&&head.y===food.y){
+
+score++
+ate=true
+
+foods[i]=spawnFood()
+
+if(score%5===0){
+level++
+spawnBlocks()
+}
+
+}
+
+})
+
+if(!ate){
+snake.pop()
+}
+
+updateUI()
+draw()
+
+}
+
+function gameOver(){
+alert("Game Over! Score: "+score)
+clearInterval(gameLoop)
+}
+
+function draw(){
+
+ctx.fillStyle="#0f172a"
+ctx.fillRect(0,0,canvas.width,canvas.height)
+
+ctx.fillStyle=hackMode?"#a855f7":"#22c55e"
+
+snake.forEach(s=>{
+ctx.fillRect(s.x*grid,s.y*grid,grid-2,grid-2)
+})
+
+ctx.fillStyle="#ef4444"
+
+foods.forEach(f=>{
+ctx.fillRect(f.x*grid,f.y*grid,grid-2,grid-2)
+})
+
+ctx.fillStyle="#64748b"
+
+blocks.forEach(b=>{
+ctx.fillRect(b.x*grid,b.y*grid,grid-2,grid-2)
+})
+
+}
+
+function createMap(){
+
+blocks=[]
+
+let w=canvas.width/grid
+let h=canvas.height/grid
+
+for(let x=0;x<w;x++){
+blocks.push({x:x,y:0})
+blocks.push({x:x,y:h-1})
+}
+
+for(let y=0;y<h;y++){
+blocks.push({x:0,y:y})
+blocks.push({x:w-1,y:y})
+}
+
+}
+
+function createMaze(){
+
+blocks=[]
+
+for(let i=0;i<120;i++){
+
+blocks.push({
+x:Math.floor(Math.random()*(canvas.width/grid)),
+y:Math.floor(Math.random()*(canvas.height/grid))
+})
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
